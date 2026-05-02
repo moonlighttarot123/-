@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>AI 타로</title>
+<style>
+body {
+  background:#111;
+  color:white;
+  text-align:center;
+  padding:30px;
+  font-family:sans-serif;
+}
+input, button {
+  padding:12px;
+  margin:10px;
+  width:80%;
+  max-width:300px;
+  border-radius:8px;
+  border:none;
+}
+button {
+  background:#7c3aed;
+  color:white;
+  cursor:pointer;
+}
+.result {
+  margin-top:20px;
+  white-space:pre-line;
+  text-align:left;
+  max-width:500px;
+  margin-left:auto;
+  margin-right:auto;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🔮 AI 타로 리딩</h1>
+<p>질문을 입력하면 카드가 당신의 흐름을 알려드립니다</p>
+
+<input id="question" placeholder="예: 그 사람이 나한테 연락 올까?">
+
+<br>
+<button onclick="drawTarot()">카드 뽑기</button>
+
+<div class="result" id="result"></div>
+
+<script>
+async function drawTarot() {
+  const question = document.getElementById("question").value;
+
+  if (!question) {
+    alert("질문을 입력하세요");
+    return;
+  }
+
+  document.getElementById("result").innerText = "카드를 뽑는 중...";
+
+  const cards = [
+    "연인", "운명의 수레바퀴", "별", "탑", "태양",
+    "달", "황제", "여황제", "마법사", "은둔자"
+  ];
+
+  const picked = cards.sort(() => 0.5 - Math.random()).slice(0, 3);
+
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer YOUR_API_KEY"
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "user",
+            content: `
+질문: ${question}
+카드: ${picked.join(", ")}
+
+너는 타로 전문가다.
+과거, 현재, 미래 흐름을 설명해라.
+
+조건:
+- 연애 중심으로 해석
+- 자연스럽고 사람처럼 말하기
+- 공감 + 현실적인 조언 포함
+- 최소 600자 이상
+`
+          }
+        ]
+      })
+    });
+
+    const data = await res.json();
+
+    document.getElementById("result").innerText =
+      "🃏 뽑힌 카드: " + picked.join(", ") + "\n\n" +
+      data.choices[0].message.content;
+
+  } catch (e) {
+    document.getElementById("result").innerText =
+      "오류 발생 (API 키 확인)";
+  }
+}
+</script>
+
+</body>
+</html>
